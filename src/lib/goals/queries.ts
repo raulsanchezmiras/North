@@ -35,6 +35,7 @@ export type Item = {
   list_id: string;
   title: string;
   subtitle: string | null;
+  metadata: Record<string, any> | null;
   completed: boolean;
   completed_at: string | null;
   position: number;
@@ -217,7 +218,7 @@ export function useItems(listId: string | undefined) {
         .select("*")
         .eq("list_id", listId);
       if (error) throw error;
-      const rows = (data as Item[]) ?? [];
+      const rows = (data as unknown as Item[]) ?? [];
       // Pending first (by created_at desc), then completed by completed_at desc
       return rows.slice().sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -306,18 +307,22 @@ export function useCreateItem() {
   list_id: string;
   title: string;
   subtitle?: string | null;
+  metadata?: Record<string, string> | null;
   completed?: boolean;
   completed_at?: string | null;
 }) => {
       const user = await requireUser();
-      const { error } = await supabase.from("items").insert({
+      const { error } = await supabase
+  .from("items")
+  .insert({
   user_id: user.id,
   list_id: input.list_id,
   title: input.title,
   subtitle: input.subtitle ?? null,
+  metadata: input.metadata ?? null,
   completed: input.completed ?? false,
   completed_at: input.completed_at ?? null,
-});
+} as any);
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
@@ -329,9 +334,14 @@ export function useCreateItem() {
 
 export function useUpdateItem() {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Item> }) => {
-      const { error } = await supabase.from("items").update(patch).eq("id", id);
+      const { error } = await supabase
+        .from("items")
+        .update(patch as any)
+        .eq("id", id);
+
       if (error) throw error;
     },
     onSuccess: () => {
