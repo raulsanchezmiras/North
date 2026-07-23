@@ -20,6 +20,6 @@ export function buildCollections({
       type: "collection",
       score: 85,
       category: list.category_key,
-      text: `You completed your ${list.title} collection.`,
+      text: `You've completed your ${list.title} collection.`,
     }));
 }

@@ -14,8 +14,7 @@ import {
 } from "@/lib/goals/queries";
 import {
   LogOut,
-  Lock,
-  ArrowLeft,
+  Lock, 
   Pencil,
   ChevronDown,
 } from "lucide-react";
@@ -90,20 +89,7 @@ function SettingsPage() {
 
   return (
     <AppShell>
-      <header className="animate-fade-up flex items-center gap-3 pt-2">
-<button
-  onClick={() => navigate({ to: "/" })}
-  className="p-1 text-white/70 transition hover:text-white"
-  aria-label="Back"
->
-  <ArrowLeft size={20} />
-</button>
-
-  <h1 className="font-display text-[20px] tracking-tight text-white">
-  Settings
-</h1>
-</header>
-
+      
       {/* Profile */}
       <section className="animate-fade-up mt-7">
         <div className="flex items-center">
@@ -201,21 +187,16 @@ function SettingsPage() {
             const target = cfg?.target ?? c.defaultTarget;
             return (
               <div key={c.key} className="flex items-center gap-3 px-4 py-2.5">
-                <Medal src={c.medal} alt={c.title} size={34} active forceColor />
+                <Medal
+  src={c.medal}
+  alt={c.title}
+  size={34}
+  active={enabled}
+/>
                 <div className="flex-1 text-[14px] text-white">
   {c.title}
 </div>
-                <input
-                  type="number"
-                  min={1}
-                  value={target}
-                  disabled={!enabled}
-                  onChange={(e) => {
-                    const t = Math.max(1, Number(e.target.value) || 1);
-                    updateTarget.mutate({ year, key: c.key, target: t });
-                  }}
-                  className="w-14 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-right text-xs tabular-nums text-white outline-none disabled:opacity-40"
-                />
+            
                 <Toggle on={enabled} onChange={(v) => toggleCategory(c.key, v)} />
               </div>
             );

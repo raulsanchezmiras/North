@@ -43,13 +43,19 @@ export function buildLatest({
         CATEGORY_VERBS[list.category_key] ??
         ((title: string) => `You recently completed ${title}.`);
 
+      const displayTitle =
+        list.category_key === "tv" &&
+        /season/i.test(item.title)
+          ? `${list.title} · ${item.title}`
+          : item.title;
+
       return {
         id: item.id,
         type: "recent",
         score: 45,
         category: list.category_key,
-        text: build(item.title),
-        titles: [item.title],
+        text: build(displayTitle),
+        titles: [displayTitle],
       };
     });
 }

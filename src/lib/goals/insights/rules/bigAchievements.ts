@@ -18,7 +18,7 @@ export function buildBigAchievements({
       id: "big-achievement",
       type: "achievement",
       score: 75,
-      text: `You completed ${completed.length} memories this year.`,
+      text: `You've completed ${completed.length} memories this year so far.`,
     },
   ];
 }

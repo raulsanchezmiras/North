@@ -114,17 +114,19 @@
 /* App background: white with soft blue aurora + grain */
 @utility aurora-bg {
   position: relative;
-  background:
-  radial-gradient(
-    70% 70% at 0% 0%,
-    rgba(255,255,255,.12),
-    transparent 60%
-  ),
-  linear-gradient(
-    180deg,
-    #47ACF9 50%,
-    #A4D8FF 100%
-  );
+  background: linear-gradient(
+  180deg,
+  #273340 0%,
+  #304255 20%,
+  #3b5b7d 40%,
+  #4f77a2 60%,
+  #6c9ed2 80%,
+  #91c8ff 100%
+);
+
+background-attachment: fixed;
+background-repeat: no-repeat;
+background-size: cover;
 }
 
 @utility grain {

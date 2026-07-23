@@ -18,6 +18,6 @@ export function buildCompletedLists({
       type: "list_completed",
       score: 100,
       category: list.category_key,
-      text: `You completed your ${list.title} list.`,
+      text: `You've completed your ${list.title} list.`,
     }));
 }

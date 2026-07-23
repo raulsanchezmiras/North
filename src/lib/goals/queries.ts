@@ -34,6 +34,7 @@ export type Item = {
   id: string;
   list_id: string;
   title: string;
+  subtitle: string | null;
   completed: boolean;
   completed_at: string | null;
   position: number;
@@ -90,6 +91,25 @@ export function useUserCategories(year: number) {
       return (data as UserCategory[]) ?? [];
     },
     enabled: !!year,
+  });
+}
+
+export function useAvailableYears() {
+  return useQuery({
+    queryKey: ["available_years"],
+    queryFn: async (): Promise<number[]> => {
+      const user = await requireUser();
+
+      const { data, error } = await supabase
+        .from("user_categories")
+        .select("year")
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      return [...new Set((data ?? []).map((r) => r.year))]
+        .sort((a, b) => b - a);
+    },
   });
 }
 
@@ -240,6 +260,31 @@ export function useUpdateList() {
   });
 }
 
+export function useUpdateCategory() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<UserCategory>;
+    }) => {
+      const { error } = await supabase
+        .from("user_categories")
+        .update(patch)
+        .eq("id", id);
+
+      if (error) throw error;
+    },
+
+    onSuccess: () => {
+      qc.invalidateQueries();
+    },
+  });
+}
+
 export function useDeleteList() {
   const qc = useQueryClient();
   return useMutation({
@@ -260,6 +305,7 @@ export function useCreateItem() {
     mutationFn: async (input: {
   list_id: string;
   title: string;
+  subtitle?: string | null;
   completed?: boolean;
   completed_at?: string | null;
 }) => {
@@ -268,8 +314,9 @@ export function useCreateItem() {
   user_id: user.id,
   list_id: input.list_id,
   title: input.title,
-  completed: false,
-  completed_at: null,
+  subtitle: input.subtitle ?? null,
+  completed: input.completed ?? false,
+  completed_at: input.completed_at ?? null,
 });
       if (error) throw error;
     },

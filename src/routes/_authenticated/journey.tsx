@@ -31,7 +31,7 @@ const months = Array.from({ length: 12 }, (_, i) => i + 1);
   return (
     <AppShell>
       <h1 className="font-display text-[28px] text-white">
-        My Journey
+        {year}
       </h1>
 
       <p className="mt-2 text-[14px] text-white/60">

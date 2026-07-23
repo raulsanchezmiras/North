@@ -15,6 +15,7 @@ import {
   useItems,
   useLists,
   useProfile,
+  useUpdateCategory,
   useUpdateItem,
   useUpdateList,
   useUserCategories,
@@ -62,6 +63,8 @@ function CategoryPage() {
   const views = buildCategoryViews(cats, allLists, allItems);
   const currentView = views.find((v) => v.key === meta.key);
   const createList = useCreateList();
+  const updateCategory = useUpdateCategory();
+  const [editingTarget, setEditingTarget] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newListTitle, setNewListTitle] = useState("");
   const [newListTarget, setNewListTarget] = useState<number>(10);
@@ -84,6 +87,13 @@ function CategoryPage() {
 
   const catCfg = cats.find((c) => c.category_key === meta.key);
   const categoryTarget = catCfg?.target ?? meta.defaultTarget;
+  const [targetValue, setTargetValue] = useState(categoryTarget);
+
+useEffect(() => {
+  setTargetValue(categoryTarget);
+}, [categoryTarget]);
+  const categoryCompleted = currentView?.completed ?? 0;
+  const categoryLimitReached = categoryCompleted >= categoryTarget;
   const yp = yearProgress(year);
 
   return (
@@ -104,13 +114,64 @@ function CategoryPage() {
                     <p className="mt-1 text-[15px] leading-6 text-white/60">
   {meta.description}
 </p>
-          <p className="mt-3.5 text-[13px] text-white/70 tabular-nums">
-  {year} · Target {categoryTarget} ·{" "}
+          <div className="mt-3.5 flex items-center gap-1 text-[13px] text-white/70 tabular-nums flex-wrap">
+  {year} · {editingTarget ? (
+  <>
+    <input
+      type="number"
+      min={1}
+      value={targetValue}
+      onChange={(e) =>
+        setTargetValue(Number(e.target.value))
+      }
+      className="w-16 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-center text-sm text-white outline-none"
+    />
+
+    <button
+      onClick={async () => {
+        if (!catCfg) return;
+
+        await updateCategory.mutateAsync({
+          id: catCfg.id,
+          patch: {
+            target: targetValue,
+          },
+        });
+
+        setEditingTarget(false);
+      }}
+    className="grid h-7 w-7 place-items-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
+>
+      <Check size={12} />
+    </button>
+
+    <button
+      onClick={() => {
+        setTargetValue(categoryTarget);
+        setEditingTarget(false);
+      }}
+    className="grid h-7 w-7 place-items-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
+>
+      <X size={12} />
+    </button>
+  </>
+) : (
+  <>
+    Target {categoryTarget}
+
+    <button
+      onClick={() => setEditingTarget(true)}
+      className="ml-1"
+    >
+      <Pencil size={11} />
+    </button>
+  </>
+)} ·{" "}
   {Math.round(
     ((currentView?.completed ?? 0) / Math.max(categoryTarget, 1)) * 100
   )}
   % completed
-</p>
+</div>
         </div>
       </header>
 
@@ -123,6 +184,7 @@ function CategoryPage() {
             yf={yp.fraction}
             daysRemaining={yp.daysRemaining}
             categoryTarget={categoryTarget}
+            categoryCompleted={currentView?.completed ?? 0}
             catKey={meta.key}
             defaultOpen={activeListId === list.id}
             onOpen={() => {
@@ -162,6 +224,13 @@ function CategoryPage() {
         <button
           key={name}
           onClick={() => {
+  if (categoryLimitReached) {
+    alert(
+      `You've reached this year's ${meta.title.toLowerCase()} goal.\n\nIf you'd like to add a new list, increase your category goal first.`
+    );
+    return;
+  }
+
   setNewListTitle(name);
   setAdding(true);
   setShowSuggestions(false);
@@ -176,7 +245,16 @@ function CategoryPage() {
 )}
         {!adding ? (
           <button
-  onClick={() => setAdding(true)}
+  onClick={() => {
+    if (categoryLimitReached) {
+      alert(
+        `You've reached this year's ${meta.title.toLowerCase()} goal.\n\nIf you'd like to add a new list, increase your category goal first.`
+      );
+      return;
+    }
+
+    setAdding(true);
+  }}
   className="mt-5 flex w-full items-center justify-center gap-1.5 text-[13px] text-white/60 transition hover:text-white"
 >
   <Plus size={14} />
@@ -267,6 +345,7 @@ function ListCard({
   yf,
   daysRemaining,
   categoryTarget,
+  categoryCompleted,
   catKey,
   defaultOpen,
   onOpen,
@@ -276,6 +355,7 @@ function ListCard({
   yf: number;
   daysRemaining: number;
   categoryTarget: number;
+  categoryCompleted: number;
   catKey: CategoryKey;
   defaultOpen: boolean;
   onOpen: () => void;
@@ -296,6 +376,8 @@ function ListCard({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const completed = items.filter((i) => i.completed).length;
+  const categoryLimitReached = categoryCompleted >= categoryTarget;
+  const listLimitReached = items.length >= list.target;
   const percent = list.target ? (completed / list.target) * 100 : 0;
   const status = paceStatus(completed, list.target, yf);
   const remaining = Math.max(list.target - completed, 0);
@@ -319,14 +401,24 @@ function ListCard({
     if (defaultOpen) inputRef.current?.focus();
   }, [defaultOpen]);
 
-  async function addOne() {
+  async function addOne(completed = false) {
   const t = addTitle.trim();
   if (!t) return;
+
+  if (items.length >= list.target) {
+    alert(
+      "You've reached this list's limit.\n\nIncrease the list target if you'd like to add more."
+    );
+    return;
+  }
 
   await createItem.mutateAsync({
     list_id: list.id,
     title: t,
-    completed_at: addDate || null,
+    completed,
+    completed_at: completed
+      ? addDate || new Date().toISOString().slice(0, 10)
+      : null,
   });
 
   setAddTitle("");
@@ -467,18 +559,25 @@ aria-label="Delete list"
         </ul>
       )}
       {!addingItem ? (
-  <div className="mt-3 flex">
-  <button
-    onClick={(e) => {
-      e.stopPropagation();
-      setAddingItem(true);
-    }}
-    className="grid h-[22px] w-[22px] place-items-center rounded-full border border-white/30 text-white/70 transition hover:border-white/50 hover:bg-white/10 hover:text-white"
-    aria-label="Add item"
-  >
-    <Plus size={11} strokeWidth={2.5} />
-  </button>
-</div>
+  categoryLimitReached ? (
+    <p className="mt-3 text-[11px] leading-5 text-white/45">
+      You've reached this category goal.
+      Ready for more? Increase your category goal and keep collecting memories.
+    </p>
+  ) : (
+    <div className="mt-3 flex">
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setAddingItem(true);
+        }}
+        className="grid h-[22px] w-[22px] place-items-center rounded-full border border-white/30 text-white/70 transition hover:border-white/50 hover:bg-white/10 hover:text-white"
+        aria-label="Add item"
+      >
+        <Plus size={11} strokeWidth={2.5} />
+      </button>
+    </div>
+  )
 ) : (
 <div
   className="animate-expand mt-3 space-y-2"
@@ -504,14 +603,24 @@ aria-label="Delete list"
     />
 
     <button
-      onClick={async () => {
-        await addOne();
-        setAddingItem(false);
-      }}
-      className="rounded-lg bg-white/15 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-white/25"
-    >
-      Add
-    </button>
+  onClick={async () => {
+    await addOne(false);
+    setAddingItem(false);
+  }}
+  className="rounded-lg bg-white/15 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-white/25"
+>
+  Add
+</button>
+
+<button
+  onClick={async () => {
+    await addOne(true);
+    setAddingItem(false);
+  }}
+  className="rounded-lg bg-white/15 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-white/25"
+>
+  Complete
+</button>
 
     <button
       onClick={() => {

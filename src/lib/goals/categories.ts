@@ -175,6 +175,15 @@ export const CATEGORIES: CategoryMeta[] = [
 },
 ];
 
+export const CATEGORY_SUBTITLE: Partial<Record<CategoryKey, string>> = {
+  cinema: "Director",
+  books: "Author",
+  music: "Artist",
+  gastronomy: "City",
+  tv: "Season",
+};
+
 export const CATEGORY_MAP: Record<CategoryKey, CategoryMeta> = Object.fromEntries(
   CATEGORIES.map((c) => [c.key, c]),
 ) as Record<CategoryKey, CategoryMeta>;
+

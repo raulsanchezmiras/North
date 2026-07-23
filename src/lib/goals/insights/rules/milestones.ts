@@ -26,7 +26,7 @@ return [
     id: `milestone-${milestone}`,
     type: "milestone",
     score: 90 + milestone,
-    text: `You reached ${milestone} completed memories this year.`,
+    text: `You’ve completed ${milestone} memories this year so far.`,
   },
 ];
 }

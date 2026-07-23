@@ -32,7 +32,7 @@ export function buildCategoryMilestones({
         type: "category_milestone",
         score: 80 + milestone,
         category,
-        text: `You completed ${milestone} ${category} memories.`,
+        text: `You've completed ${milestone} ${category} memories.`,
       };
     })
     .filter(Boolean) as Insight[];

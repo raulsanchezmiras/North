@@ -3,7 +3,7 @@ import type { Item, List } from "../queries";
 const LABELS: Record<string, { singular: string; plural: string; verb: string }> = {
   books: { singular: "book", plural: "books", verb: "read" },
   cinema: { singular: "film", plural: "films", verb: "watched" },
-  music: { singular: "album", plural: "albums", verb: "discovered" },
+  music: { singular: "album", plural: "albums", verb: "listened to" },
   tv_series: { singular: "series", plural: "series", verb: "finished" },
   travel: { singular: "trip", plural: "trips", verb: "made" },
   gastronomy: { singular: "place", plural: "places", verb: "tried" },
