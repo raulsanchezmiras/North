@@ -225,3 +225,22 @@ export const CATEGORY_MAP: Record<CategoryKey, CategoryMeta> = Object.fromEntrie
   CATEGORIES.map((c) => [c.key, c]),
 ) as Record<CategoryKey, CategoryMeta>;
 
+export type ExtraField =
+  | "director"
+  | "author"
+  | "artist"
+  | "city"
+  | "venue"
+  | "season"
+  | "start_date"
+  | "end_date";
+
+export const CATEGORY_EXTRA_FIELDS: Partial<Record<CategoryKey, ExtraField[]>> = {
+  cinema: ["director"],
+  books: ["author"],
+  music: ["artist"],
+  gastronomy: ["city"],
+  arts: ["venue"],
+  tv: ["season"],
+  travel: ["start_date", "end_date"],
+};
