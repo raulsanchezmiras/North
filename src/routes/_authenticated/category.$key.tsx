@@ -4,7 +4,11 @@ import { AppShell } from "@/components/goals/AppShell";
 import { Medal } from "@/components/goals/Medal";
 import { ProgressBar } from "@/components/goals/ProgressBar";
 import { fireCelebrate } from "@/components/goals/Celebrate";
-import { CATEGORY_MAP, type CategoryKey } from "@/lib/goals/categories";
+import {
+  CATEGORY_MAP,
+  CATEGORY_EXTRA_FIELDS,
+  type CategoryKey,
+} from "@/lib/goals/categories";
 import {
   buildCategoryViews,
   useAllItems,
@@ -366,6 +370,7 @@ function ListCard({
   const deleteItem = useDeleteItem();
   const updateList = useUpdateList();
   const deleteList = useDeleteList();
+  const extraConfig = CATEGORY_EXTRA_FIELDS[catKey] ?? [];
 
   const [addTitle, setAddTitle] = useState("");
   const [addDate, setAddDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -374,6 +379,7 @@ function ListCard({
   const [title, setTitle] = useState(list.title);
   const [target, setTarget] = useState(list.target);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [extraFields, setExtraFields] = useState<Record<string, string>>({});
 
   const completed = items.filter((i) => i.completed).length;
   const categoryLimitReached = categoryCompleted >= categoryTarget;
@@ -413,15 +419,17 @@ function ListCard({
   }
 
   await createItem.mutateAsync({
-    list_id: list.id,
-    title: t,
-    completed,
-    completed_at: completed
-      ? addDate || new Date().toISOString().slice(0, 10)
-      : null,
-  });
+  list_id: list.id,
+  title: t,
+  subtitle: JSON.stringify(extraFields),
+  completed,
+  completed_at: completed
+    ? addDate || new Date().toISOString().slice(0, 10)
+    : null,
+});
 
   setAddTitle("");
+  setExtraFields({});
   onOpen();
   inputRef.current?.focus();
 }
@@ -529,6 +537,7 @@ aria-label="Delete list"
             <ItemRow
               key={it.id}
               title={it.title}
+              subtitle={it.subtitle}
               date={it.completed_at}
               completed={it.completed}
               targetReached={completed >= list.target}
@@ -546,14 +555,25 @@ aria-label="Delete list"
                 });
                 if (isFinal) fireCelebrate({ intensity: "list" });
               }}
-              onRename={(t) => updateItem.mutate({ id: it.id, patch: { title: t } })}
-              onDate={(d) =>
-                updateItem.mutate({
-                  id: it.id,
-                  patch: { completed_at: d || null, completed: !!d },
-                })
-              }
-              onDelete={() => deleteItem.mutate(it.id)}
+              onRename={(t, subtitle) =>
+  updateItem.mutate({
+    id: it.id,
+    patch: {
+      title: t,
+      subtitle,
+    },
+  })
+}
+onDate={(d) =>
+  updateItem.mutate({
+    id: it.id,
+    patch: {
+      completed_at: d || null,
+      completed: !!d,
+    },
+  })
+}
+onDelete={() => deleteItem.mutate(it.id)}
             />
           ))}
         </ul>
@@ -593,6 +613,23 @@ aria-label="Delete list"
     placeholder="Item name"
     className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[13px] text-white placeholder:text-white/40 outline-none"
   />
+
+ {extraConfig.map((field) => (
+  <div key={field.key} className="space-y-1">
+
+    <input
+      value={extraFields[field.key] ?? ""}
+      onChange={(e) =>
+        setExtraFields((prev) => ({
+          ...prev,
+          [field.key]: e.target.value,
+        }))
+      }
+      placeholder={field.label}
+      className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[13px] text-white placeholder:text-white/35 outline-none"
+    />
+  </div>
+))}
 
   <div className="flex w-full items-center gap-2">
     <input
@@ -649,6 +686,7 @@ function formatDate(iso: string | null): string {
 
 function ItemRow({
   title,
+  subtitle,
   date,
   completed,
   onToggle,
@@ -657,21 +695,35 @@ function ItemRow({
   onDelete,
 }: {
   title: string;
+  subtitle: string | null;
   date: string | null;
   completed: boolean;
   targetReached: boolean;
   onToggle: () => void;
-  onRename: (t: string) => void;
+  onRename: (t: string, subtitle: string) => void;
   onDate: (d: string) => void;
   onDelete: () => void;
 }) {
   const [edit, setEdit] = useState(false);
+  const wrapperRef = useRef<HTMLLIElement>(null);
   const [editDate, setEditDate] = useState(false);
   const [t, setT] = useState(title);
+  const [meta, setMeta] = useState<Record<string, string>>(
+  subtitle ? JSON.parse(subtitle) : {}
+);
   useEffect(() => setT(title), [title]);
 
+  useEffect(() => {
+  setMeta(subtitle ? JSON.parse(subtitle) : {});
+}, [subtitle]);
+
+  const metadata = subtitle ? JSON.parse(subtitle) : {};
+
   return (
-    <li className="group flex w-full list-none items-start gap-2.5 px-0.5 py-2">
+  <li
+    ref={wrapperRef}
+    className="group flex w-full list-none items-start gap-2.5 px-0.5 py-2"
+  >
       <button
         onClick={onToggle}
         aria-label="Toggle"
@@ -685,23 +737,42 @@ function ItemRow({
       </button>
       <div className="min-w-0 flex-1 w-full">
         {edit ? (
-  <input
-    value={t}
-    onChange={(e) => setT(e.target.value)}
-    onBlur={() => {
-      setEdit(false);
-      if (t.trim() && t !== title) onRename(t.trim());
-    }}
-    onKeyDown={(e) => {
-      if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      if (e.key === "Escape") {
-        setT(title);
+  <div className="space-y-2">
+    <input
+      value={t}
+      onChange={(e) => setT(e.target.value)}
+      onBlur={() => {
         setEdit(false);
-      }
-    }}
-    autoFocus
-    className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] text-white outline-none"
-  />
+        if (t.trim()) {
+          onRename(t.trim(), JSON.stringify(meta));
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") {
+          setT(title);
+          setMeta(subtitle ? JSON.parse(subtitle) : {});
+          setEdit(false);
+        }
+      }}
+      autoFocus
+      className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] text-white outline-none"
+    />
+
+    {Object.entries(meta).map(([key, value]) => (
+      <input
+        key={key}
+        value={value}
+        onChange={(e) =>
+          setMeta((prev) => ({
+            ...prev,
+            [key]: e.target.value,
+          }))
+        }
+        className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] text-white outline-none"
+      />
+    ))}
+  </div>
 ) : (
           <button
             onClick={() => setEdit(true)}
@@ -717,7 +788,18 @@ function ItemRow({
               overflow: "hidden",
             }}
           >
-            {title}
+            <>
+  {title}
+
+  {Object.values(metadata).map((value, index) => (
+  <div
+    key={index}
+    className="mt-0.5 text-[11px] text-white/45"
+  >
+    {String(value)}
+  </div>
+))}
+</>
           </button>
         )}
         {editDate ? (
@@ -734,7 +816,7 @@ function ItemRow({
             onClick={() => setEditDate(true)}
             className="mt-0.5 block text-left text-[11px] tabular-nums text-white/55 transition hover:text-white/80"
           >
-            {date ? formatDate(date) : "Add date"}
+            {date && formatDate(date)}
           </button>
         )}
       </div>

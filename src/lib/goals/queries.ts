@@ -2,6 +2,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategoryKey } from "./categories";
 import { CATEGORIES } from "./categories";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+
+import { CSS } from "@dnd-kit/utilities";
 
 export type Profile = {
   id: string;
@@ -307,7 +325,6 @@ export function useCreateItem() {
   list_id: string;
   title: string;
   subtitle?: string | null;
-  metadata?: Record<string, string> | null;
   completed?: boolean;
   completed_at?: string | null;
 }) => {
@@ -319,7 +336,6 @@ export function useCreateItem() {
   list_id: input.list_id,
   title: input.title,
   subtitle: input.subtitle ?? null,
-  metadata: input.metadata ?? null,
   completed: input.completed ?? false,
   completed_at: input.completed_at ?? null,
 } as any);

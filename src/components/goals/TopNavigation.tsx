@@ -8,17 +8,13 @@ export function TopNavigation() {
 
   const home =
     pathname === "/" || pathname.startsWith("/category");
-
-  const year =
-    pathname.startsWith("/journey");
-
-  const settings =
-    pathname.startsWith("/settings");
+  const weekly = pathname.startsWith("/weekly");
+  const year = pathname.startsWith("/journey");
+  const settings = pathname.startsWith("/settings");
 
   return (
     <div className="mb-6 flex items-center justify-between">
       <div className="flex gap-6">
-
         <Link
           to="/"
           className={`text-sm transition ${
@@ -29,6 +25,15 @@ export function TopNavigation() {
         </Link>
 
         <Link
+          to="/weekly"
+          className={`text-sm transition ${
+            weekly ? "text-white" : "text-white/45"
+          }`}
+        >
+          Weekly
+        </Link>
+
+        <Link
           to="/journey"
           className={`text-sm transition ${
             year ? "text-white" : "text-white/45"
@@ -36,7 +41,6 @@ export function TopNavigation() {
         >
           My Year
         </Link>
-
       </div>
 
       <Link
